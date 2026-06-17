@@ -179,7 +179,10 @@ export default function ResultsPage({ params }: PageProps) {
   }
 
   const { run, job, candidates } = data!
-  const isLive = run.status === 'PENDING' || run.status === 'SCORING'
+  const allDone = candidates.length > 0 && candidates.every(
+    (c) => c.status === 'SCORED' || c.status === 'EXCLUDED' || c.status === 'PARSE_ERROR',
+  )
+  const isLive = (run.status === 'PENDING' || run.status === 'SCORING') && !allDone
   const scoredCount = candidates.filter((c) => c.status === 'SCORED').length
   const excludedCount = candidates.filter((c) => c.status === 'EXCLUDED').length
   const topScore = scored.length > 0

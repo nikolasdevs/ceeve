@@ -3,6 +3,8 @@
 // Returns the run record, the parent job config, and all candidate rows.
 // Called by the results page every 2 s while the run is PENDING or SCORING.
 
+export const dynamic = 'force-dynamic'
+
 import { NextResponse } from 'next/server'
 import { supabaseAdmin } from '@/lib/supabase-server'
 import type { ResultsResponse } from '@/types'

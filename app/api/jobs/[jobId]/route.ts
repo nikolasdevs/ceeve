@@ -1,6 +1,8 @@
 // /api/jobs/[jobId]
 // GET    — fetch a single job (used by the edit page)
 // PUT    — update job title and/or criteria
+
+export const dynamic = 'force-dynamic'
 // DELETE — delete job (cascades to all runs + candidates via FK)
 
 import { NextResponse } from 'next/server'

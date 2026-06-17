@@ -1,6 +1,8 @@
 // POST /api/screen/[jobId]
 //
 // Accepts a multipart/form-data body with one or more CV files (field: "files").
+
+export const dynamic = 'force-dynamic'
 // 1. Creates a run row (status: PENDING)
 // 2. Inserts a PENDING candidate row for each file
 // 3. Returns { runId } immediately

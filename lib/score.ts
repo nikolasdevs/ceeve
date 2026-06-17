@@ -1,16 +1,18 @@
 // Stage 4 — LLM Scoring
-// Sends anonymised CV text to Gemini 2.0 Flash with all nice-to-have criteria.
-// Parses the JSON response and computes the weighted overall score in code.
+// Sends anonymised CV text to Groq (LLaMA 3.3 70B) with all nice-to-have criteria.
+// Uses the OpenAI-compatible Groq API — no extra package needed.
 // Uses p-limit to cap concurrent API calls at 5.
 
-import { GoogleGenerativeAI } from '@google/generative-ai'
+import OpenAI from 'openai'
 import pLimit from 'p-limit'
 import type { CandidateRecord, CriterionScore, JobConfig, NiceToHave } from '@/types'
 
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY!)
-const model = genAI.getGenerativeModel({ model: 'gemini-2.0-flash' })
+const client = new OpenAI({
+  apiKey: process.env.GROQ_API_KEY,
+  baseURL: 'https://api.groq.com/openai/v1',
+  timeout: 60_000,
+})
 
-// Max 5 simultaneous calls — free tier allows 15 req/min
 const limit = pLimit(5)
 
 // ─── Prompt ───────────────────────────────────────────────────────────────────
@@ -131,18 +133,17 @@ async function scoreOne(
 ): Promise<CandidateRecord> {
   const prompt = buildPrompt(jobTitle, criteria, candidate.anonymisedText)
 
-  const result = await model.generateContent(prompt)
-  const rawText = result.response.text()
+  const response = await client.chat.completions.create({
+    model: 'llama-3.3-70b-versatile',
+    max_tokens: 1024,
+    messages: [{ role: 'user', content: prompt }],
+  })
 
+  const rawText = response.choices[0]?.message?.content ?? ''
   const scores = parseScores(rawText, criteria)
   const overallScore = computeOverallScore(scores, criteria)
 
-  return {
-    ...candidate,
-    status: 'SCORED',
-    scores,
-    overallScore,
-  }
+  return { ...candidate, status: 'SCORED', scores, overallScore }
 }
 
 // ─── Public API ───────────────────────────────────────────────────────────────
@@ -161,7 +162,6 @@ export async function scoreBatch(
 
     const task = limit(async (): Promise<CandidateRecord> => {
       let scored: CandidateRecord
-
       try {
         scored = await scoreOne(candidate, jobTitle, config.niceToHave)
       } catch (err) {

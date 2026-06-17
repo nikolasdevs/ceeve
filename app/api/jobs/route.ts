@@ -2,6 +2,8 @@
 // GET  — list all jobs (newest first)
 // POST — create a new job
 
+export const dynamic = 'force-dynamic'
+
 import { NextResponse } from 'next/server'
 import { revalidatePath } from 'next/cache'
 import { supabaseAdmin } from '@/lib/supabase-server'

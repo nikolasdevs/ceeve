@@ -105,9 +105,8 @@ export async function runPipeline(
     // ── Stage 4: LLM Scoring ───────────────────────────────────────────────
     console.log(`[pipeline] Stage 4: LLM scoring…`)
     await scoreBatch(filtered, config, jobTitle, async (scored) => {
-      console.log(`[pipeline] Scored: ${scored.filename} → ${scored.overallScore}`)
-      // Progressive DB write — each candidate updates as soon as it completes
-      await supabaseAdmin
+      console.log(`[pipeline] Scored: ${scored.filename} → ${scored.overallScore} (id=${scored.id})`)
+      const { data: updateData, error: updateErr } = await supabaseAdmin
         .from('candidates')
         .update({
           status: scored.status,
@@ -116,14 +115,18 @@ export async function runPipeline(
           exclusion_reason: scored.exclusionReason ?? null,
         })
         .eq('id', scored.id)
+        .select('id, status')
+      if (updateErr) console.error(`[pipeline] DB write failed for ${scored.filename}:`, updateErr)
+      else console.log(`[pipeline] DB write result for ${scored.filename}:`, updateData)
     })
 
     // ── Mark run as COMPLETE ───────────────────────────────────────────────
     console.log(`[pipeline] Run ${runId} complete ✓`)
-    await supabaseAdmin
+    const { error: completeErr } = await supabaseAdmin
       .from('runs')
       .update({ status: 'COMPLETE' })
       .eq('id', runId)
+    if (completeErr) console.error(`[pipeline] Failed to mark run COMPLETE:`, completeErr)
   } catch (err) {
     console.error(`[pipeline] Fatal error on run ${runId}:`, err)
     await supabaseAdmin
